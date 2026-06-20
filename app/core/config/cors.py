@@ -9,19 +9,19 @@ class CORSSettings(BaseSettings):
 
     allow_origins: list[str] = Field(
         default_factory=lambda: ["*"],
-        description="Список разрешённых источников (origins)",
+        description="Разрешенные источники (origins)",
     )
     allow_credentials: bool = Field(
         True,
-        description="Разрешение использования учётных данных (credentials)",
+        description="Разрешить использование куки (credentials)",
     )
     allow_methods: list[str] = Field(
         default_factory=lambda: ["*"],
-        description="Список разрешённых HTTP-методов",
+        description="Разрешенные HTTP-методы",
     )
     allow_headers: list[str] = Field(
         default_factory=lambda: ["*"],
-        description="Список разрешённых HTTP-заголовков",
+        description="Разрешенные HTTP-заголовки",
     )
 
     model_config = SettingsConfigDict(

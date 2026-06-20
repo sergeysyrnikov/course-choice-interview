@@ -9,7 +9,7 @@ class DatabaseSettings(BaseSettings):
 
     dsn: PostgresDsn = Field(
         PostgresDsn(
-            "postgresql+asyncpg://bf_service_db_user:bf_service_db_password@bf_service_postgres:5432/bf_service_db"
+            "postgresql+asyncpg://interview_user:interview_password@interview_service_postgres:5432/interview_db"
         ),
         description="URL для подключения к базе данных",
     )

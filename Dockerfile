@@ -1,7 +1,7 @@
-# Базовый образ с uv
+# Base image with uv
 FROM ghcr.io/astral-sh/uv:python3.14-bookworm
 
-# Указываем рабочую директорию
+# Set working directory
 WORKDIR /app
 
 # ENVS
@@ -10,14 +10,14 @@ ENV PYTHONPATH=/app \
     UV_LINK_MODE=copy \
     PATH="/app/.venv/bin:$PATH"
 
-# Копируем проект
+# Copy project files
 COPY . /app
 
-# Ставим зависимости (uv сам создаст .venv)
+# Install dependencies (uv will create .venv)
 RUN uv sync --frozen --no-dev
 
-# Экспонируем порт
+# Expose port
 EXPOSE 8000
 
-# Command to run the application in development mode
+# Command to run the application in production mode
 CMD ["uv", "run", "uvicorn", "app.app:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Исследование: Выбор онлайн-курса</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+        }
+        .question {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .feedback-box {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e9f7ef;
+            border-left: 4px solid #28a745;
+            display: none;
+        }
+        .error-box {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8d7da;
+            border-left: 4px solid #dc3545;
+            display: none;
+            color: #721c24;
+        }
+        #loading {
+            display: none;
+            margin-top: 10px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Мини-интервью</h1>
+    
+    <div class="question">Расскажите, как вы выбирали последний онлайн-курс?</div>
+    
+    <textarea id="answerInput" placeholder="Напишите ваш подробный ответ здесь..."></textarea>
+    
+    <button id="submitBtn">Отправить</button>
+    <div id="loading">Обработка ответа ИИ-исследователем...</div>
+
+    <div id="feedbackBox" class="feedback-box">
+        <strong>Ответ исследователя:</strong>
+        <p id="feedbackText"></p>
+        <p id="tokenUsage" style="margin-top: 10px; font-size: 0.9em; color: #555;"></p>
+    </div>
+
+    <div id="errorBox" class="error-box">
+        <strong>Ошибка:</strong>
+        <p id="errorText"></p>
+    </div>
+
+    <script>
+        // Должен совпадать с SECURITY_API_KEY в .env
+        const API_KEY = 'dev_interview_7f3a9c2e1b4d';
+
+        const submitBtn = document.getElementById('submitBtn');
+        const answerInput = document.getElementById('answerInput');
+        const feedbackBox = document.getElementById('feedbackBox');
+        const feedbackText = document.getElementById('feedbackText');
+        const tokenUsage = document.getElementById('tokenUsage');
+        const errorBox = document.getElementById('errorBox');
+        const errorText = document.getElementById('errorText');
+        const loading = document.getElementById('loading');
+
+        submitBtn.addEventListener('click', async () => {
+            const answer = answerInput.value.trim();
+            if (!answer) {
+                alert('Пожалуйста, напишите ваш ответ.');
+                return;
+            }
+
+            // UI update
+            submitBtn.disabled = true;
+            answerInput.disabled = true;
+            loading.style.display = 'block';
+            feedbackBox.style.display = 'none';
+            errorBox.style.display = 'none';
+
+            try {
+                const response = await fetch('http://localhost:8001/api/v1/interviews/answers', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': API_KEY,
+                    },
+                    body: JSON.stringify({ answer: answer })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Ошибка сервера: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                feedbackText.textContent = data.feedback;
+                tokenUsage.textContent = `Токены: вход ${data.tokens.prompt_tokens}, выход ${data.tokens.completion_tokens}, всего ${data.tokens.total_tokens}`;
+                feedbackBox.style.display = 'block';
+            } catch (error) {
+                errorText.textContent = error.message;
+                errorBox.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                answerInput.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

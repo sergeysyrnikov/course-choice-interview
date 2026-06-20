@@ -17,5 +17,5 @@ router = APIRouter(
 async def health_check(
     health_service: Annotated[HealthService, Depends(Provide[Container.health_service])],
 ) -> dict[str, str]:
-    """Check liveness of all infrastructure dependencies."""
+    """Проверка доступности API."""
     return await health_service.check()

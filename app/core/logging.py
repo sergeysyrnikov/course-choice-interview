@@ -4,10 +4,11 @@ import logging
 import sys
 import traceback
 from datetime import datetime
-from typing import Any, Dict
+from typing import Any, Dict, TextIO
 
 from aiologger import Logger  # type: ignore
 from aiologger.formatters.base import Formatter  # type: ignore
+from aiologger.handlers.base import Handler  # type: ignore
 from aiologger.handlers.streams import AsyncStreamHandler  # type: ignore
 from aiologger.levels import LogLevel  # type: ignore
 from aiologger.loggers.json import JsonLogger  # type: ignore
@@ -58,6 +59,35 @@ class AsyncJSONFormatter(Formatter):
         return json.dumps(log_object)
 
 
+class ExecutorStreamHandler(Handler):
+    """Stream handler that writes via executor (Windows lacks connect_write_pipe)."""
+
+    terminator = "\n"
+
+    def __init__(self, stream: TextIO = sys.stdout) -> None:
+        super().__init__()
+        self.stream = stream
+
+    @property
+    def initialized(self) -> bool:
+        return True
+
+    async def emit(self, record: LogRecord) -> None:
+        try:
+            msg = self.formatter.format(record) + self.terminator
+            loop = asyncio.get_running_loop()
+            await loop.run_in_executor(None, self._write_sync, msg)
+        except Exception as exc:
+            await self.handle_error(record, exc)
+
+    async def close(self) -> None:
+        return None
+
+    def _write_sync(self, msg: str) -> None:
+        self.stream.write(msg)
+        self.stream.flush()
+
+
 def setup_async_logging() -> Logger:
     """Configure async application logging."""
     # Используем JsonLogger для того чтобы сохранялся параметр extra=...
@@ -67,9 +97,10 @@ def setup_async_logging() -> Logger:
     )
 
     # Create async console handler
-    console_handler = AsyncStreamHandler(
-        stream=sys.stdout,
-    )
+    if sys.platform == "win32":
+        console_handler: Handler = ExecutorStreamHandler(stream=sys.stdout)
+    else:
+        console_handler = AsyncStreamHandler(stream=sys.stdout)
     console_handler.formatter = AsyncJSONFormatter()
     logger.add_handler(console_handler)
 

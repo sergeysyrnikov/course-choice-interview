@@ -35,22 +35,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger = container.logger()
     patch_uvicorn_loggers(logger)
 
-    # ========== START: Background services ==========
-    # Start NATS RPC Server
-    nats_rpc_server = container.nats_rpc_server()
-    await nats_rpc_server.start()
-    await logger.info("NATS RPC server started")
-
     yield
 
     # ========== STOP: Background services ==========
     await logger.info("Stopping background services...")
 
-    # Stop NATS RPC Server
-    await nats_rpc_server.stop()
-
     # Dispose and shutdown managed resources
-    await container.db().dispose()
+    #    await container.db().dispose()
     await logger.shutdown()
 
 

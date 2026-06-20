@@ -1,9 +1,4 @@
-"""General test configuration and shared fixtures.
-
-This conftest.py provides minimal general fixtures.
-Consumer-specific tests use tests/consumer/conftest.py
-for their specialized needs.
-"""
+"""General test configuration and shared fixtures."""
 
 from unittest.mock import AsyncMock, MagicMock
 
@@ -14,6 +9,7 @@ import pytest
 def mock_settings(mocker) -> MagicMock:
     # Create comprehensive mock settings
     mock_settings = MagicMock()
+    mock_settings.security.api_key = "test-api-key"
 
     mocker.patch("app.core.config.settings.settings", mock_settings)
 

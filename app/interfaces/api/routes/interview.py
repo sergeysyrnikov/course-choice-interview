@@ -19,7 +19,11 @@ router = APIRouter(
     "/answers",
     response_model=FeedbackOutDto,
     summary="Обработать ответ респондента",
-    description="Отправляет ответ пользователя в LLM-исследователь и возвращает реакцию (уточняющий вопрос или благодарность).",
+    description=(
+        "Отправляет ответ пользователя в LLM-исследователь. "
+        "На первом шаге — уточняющий вопрос или благодарность; "
+        "на втором (с initial_answer и clarifying_question) — только благодарность и завершение."
+    ),
 )
 @inject
 async def process_answer(
@@ -27,9 +31,15 @@ async def process_answer(
     service: InterviewService = Depends(Provide[Container.interview_service]),
 ) -> FeedbackOutDto:
     """Обрабатывает ответ пользователя с помощью LLM."""
-    command = ProcessAnswerCommand(answer=payload.answer)
+    command = ProcessAnswerCommand(
+        answer=payload.answer,
+        question=payload.question,
+        initial_answer=payload.initial_answer,
+        clarifying_question=payload.clarifying_question,
+    )
     result = await service.process_answer(command)
     return FeedbackOutDto(
         feedback=result.feedback,
+        finished=result.finished,
         tokens=TokenUsageOutDto.from_domain(result.tokens),
     )

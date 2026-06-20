@@ -5,16 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Исследование: Выбор онлайн-курса</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background-color: #f4f4f9;
             color: #333;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .card {
+            width: 100%;
             max-width: 600px;
-            margin: 50px auto;
-            padding: 20px;
+            padding: 24px;
             background: white;
+            border: 1px solid #d8dce3;
             border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
         }
         h1 {
             font-size: 1.5em;
@@ -33,6 +52,11 @@
             border-radius: 4px;
             resize: vertical;
             box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+        textarea:focus {
+            border-color: #6b7280;
         }
         button {
             background-color: #007bff;
@@ -50,11 +74,35 @@
             background-color: #ccc;
             cursor: not-allowed;
         }
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 4px;
+        }
         .feedback-box {
             margin-top: 20px;
             padding: 15px;
             background-color: #e9f7ef;
             border-left: 4px solid #28a745;
+            display: none;
+        }
+        .feedback-box .answers-list {
+            margin: 8px 0 16px;
+            padding-left: 20px;
+        }
+        .feedback-box .answers-list li {
+            margin-bottom: 8px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .feedback-box .section-title {
+            display: block;
+            margin-bottom: 6px;
+        }
+        .feedback-box .section-title + .section-title {
+            margin-top: 16px;
+        }
+        .input-section.is-hidden {
             display: none;
         }
         .error-box {
@@ -65,26 +113,88 @@
             display: none;
             color: #721c24;
         }
+        .error-box p {
+            margin: 8px 0 0;
+            line-height: 1.4;
+            word-break: break-word;
+        }
         #loading {
             display: none;
             margin-top: 10px;
             color: #666;
         }
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .modal.is-open {
+            display: flex;
+        }
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+        }
+        .modal-dialog {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+            padding: 24px;
+            background: white;
+            border: 1px solid #d8dce3;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+        }
+        .modal-text {
+            margin: 0 0 20px;
+            font-size: 1.05em;
+            line-height: 1.4;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .modal-actions button {
+            min-width: 72px;
+        }
+        .modal-actions button:focus-visible {
+            outline: 2px solid #007bff;
+            outline-offset: 2px;
+        }
+        .btn-secondary {
+            background-color: #e9ecef;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background-color: #dde1e6;
+        }
     </style>
 </head>
 <body>
-
+    <main class="card">
     <h1>Мини-интервью</h1>
     
-    <div class="question">Расскажите, как вы выбирали последний онлайн-курс?</div>
-    
+    <div class="question" id="questionText">Расскажите, как вы выбирали последний онлайн-курс?</div>
+
+    <div id="inputSection" class="input-section">
     <textarea id="answerInput" placeholder="Напишите ваш подробный ответ здесь..."></textarea>
     
-    <button id="submitBtn">Отправить</button>
+    <div class="actions">
+        <button id="submitBtn">Отправить</button>
+    </div>
+    </div>
     <div id="loading">Обработка ответа ИИ-исследователем...</div>
 
     <div id="feedbackBox" class="feedback-box">
-        <strong>Ответ исследователя:</strong>
+        <strong class="section-title">Ваши ответы:</strong>
+        <ol id="answersList" class="answers-list"></ol>
+        <strong class="section-title">Ответ исследователя:</strong>
         <p id="feedbackText"></p>
         <p id="tokenUsage" style="margin-top: 10px; font-size: 0.9em; color: #555;"></p>
     </div>
@@ -93,6 +203,18 @@
         <strong>Ошибка:</strong>
         <p id="errorText"></p>
     </div>
+    </main>
+
+    <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <div class="modal-backdrop" id="confirmBackdrop"></div>
+        <div class="modal-dialog">
+            <p id="confirmModalTitle" class="modal-text">Вы точно хотите отправить ответ?</p>
+            <div class="modal-actions">
+                <button type="button" id="confirmNo" class="btn-secondary">Нет</button>
+                <button type="button" id="confirmYes">Да</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         // Должен совпадать с SECURITY_API_KEY в .env
@@ -100,53 +222,253 @@
 
         const submitBtn = document.getElementById('submitBtn');
         const answerInput = document.getElementById('answerInput');
+        const inputSection = document.getElementById('inputSection');
+        const questionText = document.getElementById('questionText');
         const feedbackBox = document.getElementById('feedbackBox');
+        const answersList = document.getElementById('answersList');
         const feedbackText = document.getElementById('feedbackText');
         const tokenUsage = document.getElementById('tokenUsage');
         const errorBox = document.getElementById('errorBox');
         const errorText = document.getElementById('errorText');
         const loading = document.getElementById('loading');
+        const confirmModal = document.getElementById('confirmModal');
+        const confirmYes = document.getElementById('confirmYes');
+        const confirmNo = document.getElementById('confirmNo');
+        const confirmBackdrop = document.getElementById('confirmBackdrop');
 
-        submitBtn.addEventListener('click', async () => {
+        const STORAGE_KEY = 'interview_session';
+
+        const session = {
+            id: crypto.randomUUID(),
+            phase: 'initial',
+            interviewQuestion: questionText.textContent.trim(),
+            initialAnswer: '',
+            clarifyingQuestion: '',
+            userAnswers: [],
+            feedback: '',
+            tokens: null,
+        };
+
+        function saveSession() {
+            if (session.phase === 'initial') {
+                return;
+            }
+            try {
+                sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+            } catch {
+                // sessionStorage недоступен или переполнен
+            }
+        }
+
+        function restoreSession() {
+            try {
+                const raw = sessionStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    return;
+                }
+                Object.assign(session, JSON.parse(raw));
+            } catch {
+                // битый JSON или недоступный storage
+            }
+        }
+
+        function setFormDisabled(disabled) {
+            submitBtn.disabled = disabled;
+            answerInput.disabled = disabled;
+        }
+
+        function formatTokenUsage(tokens) {
+            return `Токены: вход ${tokens.prompt_tokens}, выход ${tokens.completion_tokens}, всего ${tokens.total_tokens}`;
+        }
+
+        function renderAnswersList() {
+            answersList.innerHTML = '';
+            session.userAnswers.forEach((item) => {
+                const li = document.createElement('li');
+                li.textContent = item.answer;
+                answersList.appendChild(li);
+            });
+        }
+
+        function renderFromSession() {
+            if (session.phase === 'finished') {
+                questionText.textContent = 'Интервью завершено';
+                inputSection.classList.add('is-hidden');
+                renderAnswersList();
+                feedbackText.textContent = session.feedback;
+                tokenUsage.textContent = session.tokens ? formatTokenUsage(session.tokens) : '';
+                feedbackBox.style.display = 'block';
+                setFormDisabled(true);
+                return;
+            }
+
+            questionText.textContent = session.phase === 'follow_up'
+                ? session.clarifyingQuestion
+                : session.interviewQuestion;
+            answerInput.value = '';
+            answerInput.placeholder = session.phase === 'follow_up'
+                ? 'Ответьте на уточняющий вопрос...'
+                : 'Напишите ваш подробный ответ здесь...';
+            feedbackBox.style.display = 'none';
+            setFormDisabled(false);
+        }
+
+        function finishInterview(feedback, tokens) {
+            session.phase = 'finished';
+            session.feedback = feedback;
+            session.tokens = tokens;
+            renderFromSession();
+            saveSession();
+        }
+
+        function openConfirmModal() {
+            if (session.phase === 'finished') {
+                return;
+            }
+
             const answer = answerInput.value.trim();
             if (!answer) {
                 alert('Пожалуйста, напишите ваш ответ.');
                 return;
             }
 
-            // UI update
-            submitBtn.disabled = true;
-            answerInput.disabled = true;
+            confirmModal.classList.add('is-open');
+            confirmYes.focus();
+        }
+
+        function closeConfirmModal() {
+            confirmModal.classList.remove('is-open');
+            answerInput.focus();
+        }
+
+        async function extractErrorMessage(response) {
+            try {
+                const data = await response.json();
+
+                if (data.error?.message) {
+                    return data.error.message;
+                }
+                if (typeof data.detail === 'string') {
+                    return data.detail;
+                }
+                if (Array.isArray(data.detail)) {
+                    return data.detail.map((item) => item.msg || String(item)).join('; ');
+                }
+                if (typeof data.message === 'string') {
+                    return data.message;
+                }
+            } catch {
+                // response body is not JSON
+            }
+
+            return `Ошибка сервера: ${response.status}`;
+        }
+
+        async function submitAnswer() {
+            const answer = answerInput.value.trim();
+            if (!answer) {
+                return;
+            }
+
+            closeConfirmModal();
+
+            setFormDisabled(true);
             loading.style.display = 'block';
             feedbackBox.style.display = 'none';
             errorBox.style.display = 'none';
 
             try {
+                const body = {
+                    answer,
+                    question: session.interviewQuestion,
+                };
+                if (session.phase === 'follow_up') {
+                    body.initial_answer = session.initialAnswer;
+                    body.clarifying_question = session.clarifyingQuestion;
+                }
+
                 const response = await fetch('http://localhost:8001/api/v1/interviews/answers', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-API-Key': API_KEY,
                     },
-                    body: JSON.stringify({ answer: answer })
+                    body: JSON.stringify(body)
                 });
 
                 if (!response.ok) {
-                    throw new Error(`Ошибка сервера: ${response.status}`);
+                    const message = await extractErrorMessage(response);
+                    throw new Error(message);
                 }
 
                 const data = await response.json();
-                
-                feedbackText.textContent = data.feedback;
-                tokenUsage.textContent = `Токены: вход ${data.tokens.prompt_tokens}, выход ${data.tokens.completion_tokens}, всего ${data.tokens.total_tokens}`;
-                feedbackBox.style.display = 'block';
+                const currentQuestion = session.phase === 'initial'
+                    ? session.interviewQuestion
+                    : session.clarifyingQuestion;
+                session.userAnswers.push({ question: currentQuestion, answer });
+
+                if (session.phase === 'initial' && !data.finished) {
+                    session.phase = 'follow_up';
+                    session.initialAnswer = answer;
+                    session.clarifyingQuestion = data.feedback;
+                    renderFromSession();
+                    saveSession();
+                } else {
+                    finishInterview(data.feedback, data.tokens);
+                }
             } catch (error) {
                 errorText.textContent = error.message;
                 errorBox.style.display = 'block';
             } finally {
-                submitBtn.disabled = false;
-                answerInput.disabled = false;
+                if (session.phase !== 'finished') {
+                    setFormDisabled(false);
+                }
                 loading.style.display = 'none';
+            }
+        }
+
+        submitBtn.addEventListener('click', openConfirmModal);
+
+        answerInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                openConfirmModal();
+            }
+        });
+
+        restoreSession();
+        renderFromSession();
+
+        confirmYes.addEventListener('click', submitAnswer);
+        confirmNo.addEventListener('click', closeConfirmModal);
+        confirmBackdrop.addEventListener('click', closeConfirmModal);
+
+        confirmModal.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeConfirmModal();
+                return;
+            }
+
+            if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                confirmNo.focus();
+                return;
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                confirmYes.focus();
+                return;
+            }
+
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (document.activeElement === confirmNo) {
+                    closeConfirmModal();
+                } else {
+                    submitAnswer();
+                }
             }
         });
     </script>

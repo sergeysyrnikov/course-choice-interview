@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     #        description="Настройки базы данных",
     #    )
     openrouter: OpenRouterSettings = Field(
-        default_factory=OpenRouterSettings,
+        default_factory=OpenRouterSettings,  # type: ignore[arg-type]
         description="Настройки OpenRouter",
     )
     security: SecuritySettings = Field(

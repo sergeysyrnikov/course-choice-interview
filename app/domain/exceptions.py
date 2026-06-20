@@ -56,7 +56,7 @@ class ExternalServiceValidationError(DomainException):
 class LLMUnavailableError(DomainException):
     """Raised when the LLM service is unavailable or returns an error."""
 
-    def __init__(self, reason: str, code: str | None = None) -> None:
+    def __init__(self, reason: str, code: str | None = None, *, message: str | None = None) -> None:
         self.reason = reason
         self.code = code or "LLM_UNAVAILABLE"
-        super().__init__(f"LLM request failed: {reason}", self.code)
+        super().__init__(message or f"LLM request failed: {reason}", self.code)

@@ -4,7 +4,7 @@ from dependency_injector import containers, providers
 
 from app.application.services.health_service import HealthService
 from app.application.services.interview_service import InterviewService
-from app.core.config.openrouter import OpenRouterSettings
+from app.core.config.settings import settings
 from app.core.logging import setup_async_logging
 from app.infrastructure.llm.openrouter_client import OpenRouterClient
 
@@ -31,8 +31,12 @@ class Container(containers.DeclarativeContainer):
     logger = providers.Singleton(setup_async_logging)
 
     # OpenRouter settings & client
-    openrouter_settings = providers.Singleton(OpenRouterSettings)
-    openrouter_client = providers.Singleton(OpenRouterClient, settings=openrouter_settings)
+    openrouter_settings = providers.Object(settings.openrouter)
+    openrouter_client = providers.Singleton(
+        OpenRouterClient,
+        settings=openrouter_settings,
+        logger=logger,
+    )
 
     # Services (defined early to pass to message handlers if needed)
     health_service = providers.Factory(HealthService)
